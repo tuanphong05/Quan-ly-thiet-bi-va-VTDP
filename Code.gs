@@ -51,13 +51,15 @@ function rd(k) {
   if (!SS().getSheetByName(k)) hdr(k);   // sheet mới (VD log) tự được tạo
   const v = SS().getSheetByName(k).getDataRange().getValues(), h = v.shift();
   return v.filter(r => r[0] !== '').map(r => Object.fromEntries(h.map((c, i) =>
-    [c, r[i] instanceof Date ? Utilities.formatDate(r[i], 'GMT+7', 'yyyy-MM-dd') : r[i]])));
+    [c, r[i] instanceof Date ? Utilities.formatDate(r[i], 'GMT+7', c === 'stt' ? 'd.M' : 'yyyy-MM-dd') : r[i]])));   // stt "7.1" bị Sheets đổi thành ngày 7/1 -> trả lại "7.1"
 }
 function wr(k, o) {
   const s = SS().getSheetByName(k), h = hdr(k), n = s.getLastRow();
   const ids = n > 1 ? s.getRange(2, 1, n - 1, 1).getValues().flat().map(String) : [];
   const i = ids.indexOf(String(o.id)), a = h.map(c => o[c] ?? '');
-  i < 0 ? s.appendRow(a) : s.getRange(i + 2, 1, 1, h.length).setValues([a]);
+  const row = i < 0 ? Math.max(n, 1) + 1 : i + 2;
+  if (row > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), row - s.getMaxRows());
+  s.getRange(row, 1, 1, h.length).setNumberFormat('@').setValues([a]);   // dạng văn bản: "7.1" không bị đổi thành ngày
 }
 function rm(k, id) {
   const s = SS().getSheetByName(k), n = s.getLastRow();
@@ -184,9 +186,9 @@ function chuyenMau() {
 }
 
 // Chạy 1 LẦN khi đổi tên một nhóm hệ thống: đổi giá trị cột nhom trong các sheet equip và spare.
-// Sửa 2 dòng dưới rồi chạy. Mặc định: "Hệ thống ATM" -> "Hệ thống ATM Indra".
+// Sửa 2 dòng dưới rồi chạy. Mặc định: "Hệ thống đường truyền" -> "Hệ thống đường truyền TB06 - ATCT".
 function doiTenNhom() {
-  const CU = 'Hệ thống ATM', MOI = 'Hệ thống ATM Indra';
+  const CU = 'Hệ thống đường truyền', MOI = 'Hệ thống đường truyền TB06 - ATCT';
   let n = 0;
   ['equip', 'spare'].forEach(k => {
     const s = SS().getSheetByName(k), h = hdr(k), r = s.getLastRow();
@@ -207,6 +209,72 @@ function chuanHoaSTT() {
     g.setNumberFormat('@').setValues(v.map(x => { const t = String(x[0]).replace(/,/g, '.'); if (t !== x[0]) n++; return [t]; }));
   });
   Logger.log('Đã đổi dạng số thứ tự cho ' + n + ' dòng.');
+}
+
+// ===== SAO LƯU TOÀN BỘ DỮ LIỆU =====
+// saoLuuToanBo: chép CẢ file Google Sheet (mọi sheet: thiết bị, vật tư, sự cố, nhật ký, thay thế, tài khoản...) thành 1 file mới
+// trong thư mục Drive "Sao lưu - Quản lý thiết bị" (tự tạo, nằm cùng nơi với file Sheet). Giữ tối đa SO_BAN_GIU bản mới nhất.
+// Ảnh nằm trong thư mục FOLDER_ID trên Drive, không bị xóa khi sao lưu và không cần chép lại.
+// Lưu ý: bản sao có cả sheet "users" (mật khẩu đăng nhập), hãy giữ thư mục sao lưu ở chế độ riêng tư.
+const SO_BAN_GIU = 30;
+function saoLuuToanBo() {
+  const f = DriveApp.getFileById(SS().getId());
+  const cha = f.getParents().hasNext() ? f.getParents().next() : DriveApp.getRootFolder();
+  const TEN = 'Sao lưu - Quản lý thiết bị';
+  const it = cha.getFoldersByName(TEN), tm = it.hasNext() ? it.next() : cha.createFolder(TEN);
+  const ten = 'Backup_' + Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd_HHmm');
+  f.makeCopy(ten, tm);
+  const ds = [], fi = tm.getFiles();
+  while (fi.hasNext()) { const x = fi.next(); if (x.getName().indexOf('Backup_') === 0) ds.push(x); }
+  ds.sort((p, q) => q.getDateCreated() - p.getDateCreated());
+  ds.slice(SO_BAN_GIU).forEach(x => x.setTrashed(true));
+  Logger.log('Đã sao lưu: ' + ten + ' (thư mục "' + TEN + '"). Đang giữ ' + Math.min(ds.length, SO_BAN_GIU) + ' bản.');
+}
+// KHÔI PHỤC từ một bản Backup_...: thay nội dung các sheet dữ liệu (equip, spare, fail, log, cfg, swap, users) bằng nội dung trong bản sao lưu.
+// Cách dùng: mở file Backup_... cần dùng, copy ID trong địa chỉ (đoạn giữa /d/ và /edit), dán vào ID_BACKUP rồi chạy khoiPhucTuBackup.
+// An toàn: trước khi thay, mỗi sheet hiện tại được sao thành tab saoluu_<tên>_<giờ> trong file này (không mất dữ liệu hiện có).
+function khoiPhucTuBackup() {
+  const ID_BACKUP = 'DAN_ID_FILE_BACKUP';
+  if (ID_BACKUP.indexOf('DAN_ID') === 0) throw Error('Hãy dán ID của file Backup_... vào ID_BACKUP trước khi chạy.');
+  const nguon = SpreadsheetApp.openById(ID_BACKUP), gio = Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd_HHmmss');
+  const kq = [];
+  Object.keys(H).forEach(k => {
+    const src = nguon.getSheetByName(k); if (!src || src.getLastRow() < 1) return;
+    const v = src.getDataRange().getDisplayValues();
+    const dst = SS().getSheetByName(k) || SS().insertSheet(k);
+    if (dst.getLastRow() > 0) dst.copyTo(SS()).setName('saoluu_' + k + '_' + gio);
+    if (v.length > dst.getMaxRows()) dst.insertRowsAfter(dst.getMaxRows(), v.length - dst.getMaxRows());
+    if (v[0].length > dst.getMaxColumns()) dst.insertColumnsAfter(dst.getMaxColumns(), v[0].length - dst.getMaxColumns());
+    dst.clearContents();
+    dst.getRange(1, 1, v.length, v[0].length).setNumberFormat('@').setValues(v);
+    dst.getRange(1, 1, 1, v[0].length).setFontWeight('bold');
+    kq.push(k + ': ' + (v.length - 1) + ' dòng');
+  });
+  CacheService.getScriptCache().removeAll([]);
+  Logger.log('Đã khôi phục từ bản sao lưu. ' + kq.join(' | '));
+}
+
+// Chạy 1 LẦN để tự sao lưu mỗi ngày lúc 2 giờ sáng. Chạy lại không tạo trùng.
+function datLichSaoLuuHangNgay() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'saoLuuToanBo').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('saoLuuToanBo').timeBased().everyDays(1).atHour(2).inTimezone('Asia/Ho_Chi_Minh').create();
+  Logger.log('Đã đặt lịch sao lưu hằng ngày lúc 2 giờ sáng.');
+}
+
+// Chạy 1 LẦN: khôi phục Số thứ tự đã bị Google Sheets tự đổi thành ngày (VD "7.1" -> 07/01/2026 -> trả lại "7.1"),
+// đồng thời đặt cả cột stt về dạng văn bản để không bị đổi lại.
+function khoiPhucSTT() {
+  let n = 0;
+  ['equip', 'spare'].forEach(k => {
+    const s = SS().getSheetByName(k); if (!s) return;
+    const h = hdr(k), r = s.getLastRow(); if (r < 2) return;
+    const g = s.getRange(2, h.indexOf('stt') + 1, r - 1, 1), v = g.getValues();
+    g.setNumberFormat('@').setValues(v.map(x => {
+      if (x[0] instanceof Date) { n++; return [Utilities.formatDate(x[0], 'GMT+7', 'd.M')]; }
+      return [String(x[0]).replace(/,/g, '.')];
+    }));
+  });
+  Logger.log('Đã khôi phục số thứ tự cho ' + n + ' dòng bị đổi thành ngày.');
 }
 
 // Chạy 1 LẦN: đổi tình trạng hoạt động "Hư hỏng" / "Thiết bị đang sự cố" thành "Thiết bị gặp sự cố" trong sheet equip và spare.
