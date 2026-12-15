@@ -9,9 +9,9 @@
 //   - Dòng chỉ có 1 ô chữ ở cột khác              -> tên phân hệ / tủ (VD "Phân hệ Anten"), hiện thành tab trên web
 //   - Các dòng còn lại có tên                     -> vật tư (khối thiết bị hoặc vật tư dự phòng)
 const NHAP = {
-  NGUON: 'Spare đường truyền',                   // tên tab chứa bảng theo mẫu
-  DICH: 'spare',                             // 'equip' = Khối thiết bị | 'spare' = Vật tư dự phòng
-  NHOM: 'Hệ thống đường truyền TB06 - Rx',   // phải trùng đúng 1 trong 19 hệ thống trên web (VD: 'Hệ thống đường truyền TB06 - Rx')
+  NGUON: 'Thiết bị DVOR/DME',                   // tên tab chứa bảng theo mẫu
+  DICH: 'equip',                             // 'equip' = Khối thiết bị | 'spare' = Vật tư dự phòng
+  NHOM: 'Hệ thống DVOR/DME',   // phải trùng đúng 1 trong 19 hệ thống trên web (VD: 'Hệ thống đường truyền TB06 - Rx')
   TU: '',  // để trống = lấy tên phân hệ ghi trong sheet; điền tên để ép tất cả vào một tab
   TU_CU: 'Tủ ACU'                               // chỉ dùng cho hàm thayTheTu: tên tủ cũ cần thay thế
 };
