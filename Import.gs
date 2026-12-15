@@ -9,8 +9,8 @@
 //   - Dòng chỉ có 1 ô chữ ở cột khác              -> tên phân hệ / tủ (VD "Phân hệ Anten"), hiện thành tab trên web
 //   - Các dòng còn lại có tên                     -> vật tư (khối thiết bị hoặc vật tư dự phòng)
 const NHAP = {
-  NGUON: 'Thiết bị DVOR/DME',                   // tên tab chứa bảng theo mẫu
-  DICH: 'equip',                             // 'equip' = Khối thiết bị | 'spare' = Vật tư dự phòng
+  NGUON: 'Spare DVOR/DME',                   // tên tab chứa bảng theo mẫu
+  DICH: 'spare',                             // 'equip' = Khối thiết bị | 'spare' = Vật tư dự phòng
   NHOM: 'Hệ thống DVOR/DME',   // phải trùng đúng 1 trong 19 hệ thống trên web (VD: 'Hệ thống đường truyền TB06 - Rx')
   TU: '',  // để trống = lấy tên phân hệ ghi trong sheet; điền tên để ép tất cả vào một tab
   TU_CU: 'Tủ ACU'                               // chỉ dùng cho hàm thayTheTu: tên tủ cũ cần thay thế
@@ -253,4 +253,107 @@ function kiemTra() {
     Logger.log(k + ': ' + (Object.keys(c).length ? '' : '(trống)'));
     Object.keys(c).sort().forEach(t => Logger.log('   ' + t + ' = ' + c[t] + ' dòng'));
   });
+}
+
+
+// ======================================================================
+// NHẬP "CÔNG CỤ DỤNG CỤ" VÀ "TÀI SẢN" (menu "Công cụ dụng cụ & tài sản")
+// Nguồn: tab "CCDC" và tab "Tài sản" (tab nào không có thì bỏ qua). Cột nhận theo TÊN tiêu đề, không phụ thuộc thứ tự cột.
+// Phân loại: dòng có "Loại vật tư" = "Tài sản" -> vào Tài sản; mọi dòng khác (CCDC, Khác, Tiêu hao...) -> vào Công cụ dụng cụ.
+// Nếu ô "Loại vật tư" trống thì theo tên tab. Dòng giống hệt nhau xuất hiện ở cả hai tab chỉ được nhập 1 lần.
+// Chạy lại an toàn: dòng đã có không bị nhân đôi.
+// ======================================================================
+const NGUON_CT = ['CCDC', 'Tài sản'];
+const BO_COT_CT = {
+  'column 24': 'stt', 'stt': 'stt', 'so thu tu': 'stt', 'loai he thong': 'stt',
+  'loai vat tu': 'loai', 'ten ky thuat': 'tenkt', 'ten su dung': 'ten', 'dvt': 'dvt', 'don vi tinh': 'dvt', 'so luong': 'soluong',
+  'serial': 'sn', 'serial number': 'sn', 's/n': 'sn', 'p/n': 'pn', 'part number': 'pn',
+  'hang san xuat': 'hang', 'xuat xu': 'xuatxu', 'nam san xuat': 'nam', 'he thong': 'hethong', 'dia diem': 'diadiem',
+  'don vi quan ly': 'donvi', 'nguyen gia': 'nguyengia', 'thong tin bo sung': 'ghichu',
+  'ten ccdc': 'tenccdc', 'ma ccdc': 'maccdc', 'so px': 'sopx', 'ngay': 'ngaypx', 'thoi han kiem dinh': 'hankd'
+};
+const khCt = x => String(x.maccdc || '').trim()
+  ? 'M|' + String(x.maccdc).trim()
+  : ['K', x.loai, x.tenkt, x.ten, x.pn, x.sn, x.ghichu].map(s => String(s || '').trim()).join('|');
+
+function timTab(ten) {
+  const kq = x => chuan(x).replace(/[^a-z0-9]/g, ''), ds = SS().getSheets();
+  return ds.find(x => x.getName().trim() === ten) || ds.find(x => kq(x.getName()) === kq(ten)) || null;
+}
+
+// Đọc một tab theo mẫu, trả về danh sách dòng (chưa phân loại)
+function docTabCt(tab) {
+  const v = tab.getDataRange().getDisplayValues();
+  let hr = -1, col = {};
+  for (let i = 0; i < Math.min(v.length, 10) && hr < 0; i++) {
+    const c = {}; let n = 0;
+    v[i].forEach((s, j) => { const k = BO_COT_CT[chuan(s)]; if (k && c[k] === undefined) { c[k] = j; n++; } });
+    if (n >= 4) { hr = i; col = c; }
+  }
+  if (hr < 0) throw Error('Tab "' + tab.getName() + '": không thấy dòng tiêu đề (Loại vật tư, Tên sử dụng, Serial...)');
+  const get = (r, k) => (col[k] === undefined ? '' : String(v[r][col[k]] || '').trim());
+  const out = [];
+  for (let i = hr + 1; i < v.length; i++) {
+    const ten = get(i, 'ten') || get(i, 'tenkt');
+    if (!ten) continue;
+    const dvt = get(i, 'dvt'), sol = get(i, 'soluong') || '1';
+    out.push({
+      stt: get(i, 'stt').replace(/,/g, '.'), loai: get(i, 'loai'), tenkt: get(i, 'tenkt'), ten,
+      sl: sol + (dvt ? ' ' + dvt : ''), sn: get(i, 'sn'), pn: get(i, 'pn'), hang: get(i, 'hang'), xuatxu: get(i, 'xuatxu'),
+      nam: get(i, 'nam'), hethong: get(i, 'hethong'), diadiem: get(i, 'diadiem'), donvi: get(i, 'donvi'),
+      nguyengia: get(i, 'nguyengia'), ghichu: get(i, 'ghichu'), tenccdc: get(i, 'tenccdc'), maccdc: get(i, 'maccdc'),
+      sopx: get(i, 'sopx'), ngaypx: get(i, 'ngaypx'), hankd: get(i, 'hankd'), _tab: tab.getName()
+    });
+  }
+  return out;
+}
+
+// Gộp các tab nguồn, phân loại và bỏ dòng trùng giữa các tab. Trả về {kho_ccdc:[...], kho_taisan:[...]}
+function docCongCuTaiSan() {
+  const kq = { kho_ccdc: [], kho_taisan: [] }, lay = new Map(); let thay = 0;
+  NGUON_CT.forEach(ten => {
+    const tab = timTab(ten);
+    if (!tab) { Logger.log('Không có tab "' + ten + '" - bỏ qua.'); return; }
+    thay++;
+    const dem = new Map();
+    docTabCt(tab).forEach(o => {
+      const k = khCt(o), n = (dem.get(k) || 0) + 1; dem.set(k, n);
+      if (n <= (lay.get(k) || 0)) return;          // dòng này đã lấy từ tab trước
+      lay.set(k, n);
+      const ts = chuan(o.loai) === 'tai san' || (!o.loai && chuan(tab.getName()) === 'tai san');
+      kq[ts ? 'kho_taisan' : 'kho_ccdc'].push(o);
+    });
+  });
+  if (!thay) throw Error('Không tìm thấy tab "CCDC" hoặc "Tài sản". Các tab hiện có: ' + SS().getSheets().map(x => '"' + x.getName() + '"').join(', '));
+  return kq;
+}
+
+function nhapCongCuTaiSan() {
+  const nguon = docCongCuTaiSan();
+  Object.keys(nguon).forEach(dich => {
+    const dst = SS().getSheetByName(dich) || (hdr(dich), SS().getSheetByName(dich)), h = hdr(dich);
+    const hien = rd(dich), have = new Map();
+    hien.forEach(x => { const k = khCt(x); have.set(k, (have.get(k) || 0) + 1); });
+    let max = Math.max(0, ...hien.map(x => parseInt(x.stt) || 0));
+    const out = [];
+    nguon[dich].forEach(o => {
+      const k = khCt(o);
+      if (have.get(k) > 0) { have.set(k, have.get(k) - 1); return; }
+      if (!o.stt) o.stt = String(++max);
+      out.push(Object.assign({ id: nid(), capnhat: today(), nguoi: 'Nhập từ sheet gốc' }, o));
+    });
+    if (!out.length) { Logger.log(dich + ': không có dòng mới.'); return; }
+    const dau = dst.getLastRow() + 1, cuoi = dau + out.length - 1;
+    if (cuoi > dst.getMaxRows()) dst.insertRowsAfter(dst.getMaxRows(), cuoi - dst.getMaxRows());
+    dst.getRange(dau, 1, out.length, h.length).setNumberFormat('@').setValues(out.map(o => h.map(c => o[c] ?? '')));
+    Logger.log(dich + ': đã nhập ' + out.length + ' dòng mới.');
+  });
+}
+
+// Khi đã SỬA nội dung trong sheet nguồn và muốn web giống hệt sheet: xóa toàn bộ dữ liệu hai mục này trên web rồi nhập lại.
+// CẢNH BÁO: các chỉnh sửa làm trực tiếp trên web (nút Sửa, Thêm) của hai mục này sẽ mất. Nên chạy saoLuuToanBo trước.
+function lamMoiCongCuTaiSan() {
+  const nguon = docCongCuTaiSan();                    // đọc trước: nếu lỗi thì chưa xóa gì
+  ['kho_ccdc', 'kho_taisan'].forEach(k => { const s = SS().getSheetByName(k); if (s && s.getLastRow() > 1) s.deleteRows(2, s.getLastRow() - 1); });
+  nhapCongCuTaiSan();
 }

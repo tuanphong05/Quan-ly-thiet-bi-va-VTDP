@@ -11,6 +11,8 @@ const FOLDER_ID = 'DAN_ID_THU_MUC_DRIVE_LUU_ANH';
 //  taisan=Tài sản vật tư dự phòng | nguyengia=Nguyên giá | ghichu=Thông tin bổ sung
 // Các cột riêng của web: nhom=nhóm hệ thống (menu) | tu=phân hệ/tủ (tab) | tt=tình trạng hoạt động (Tốt/Thiết bị gặp sự cố/Đang sửa chữa)
 const MAU = 'stt,loai,tenkt,hang,xuatxu,nam,hethong,tinhtrang,nhomtb,diadiem,donvi,taisan,nguyengia';
+// Các cột của công cụ dụng cụ và tài sản (theo sheet "CCDC", "Tài sản"): tenccdc=Tên theo phiếu xuất | maccdc=Mã quản lý | sopx=Số phiếu xuất | ngaypx=Ngày xuất | hankd=Thời hạn kiểm định
+const CT = 'stt,loai,tenkt,ten,sl,sn,pn,hang,xuatxu,nam,hethong,diadiem,donvi,nguyengia,ghichu,tenccdc,maccdc,sopx,ngaypx,hankd';
 const H = {
   equip: 'id,ten,sl,nhom,tt,sn,pn,anh,ghichu,capnhat,nguoi,tu,' + MAU,
   spare: 'id,ten,sl,nhom,tt,sn,pn,anh,anhtem,cauhinh,capnhat,nguoi,tu,ghichu,' + MAU,
@@ -18,7 +20,9 @@ const H = {
   log: 'id,equipId,ngay,loai,noidung,thuchien,ketqua,tiep,nguoi,capnhat,xacnhan,xnnguoi',   // nhật ký bảo trì, bảo dưỡng của từng thiết bị
   cfg: 'id,spareId,ngay,nguoi,noidung',
   swap: 'id,ngay,nguoi,equipId,spareId,sl,ghichu,thoigian,nguoitt,ttsau,snCu,pnCu,snMoi,pnMoi,thoId',
-  users: 'user,pass,role,ten'
+  users: 'user,pass,role,ten',
+  kho_ccdc: 'id,' + CT + ',capnhat,nguoi',     // menu "Công cụ dụng cụ & tài sản" > Công cụ dụng cụ
+  kho_taisan: 'id,' + CT + ',capnhat,nguoi'    // menu "Công cụ dụng cụ & tài sản" > Tài sản
 };
 const today = () => Utilities.formatDate(new Date(), 'GMT+7', 'yyyy-MM-dd');
 const nid = () => Utilities.getUuid().slice(0, 8);
@@ -67,7 +71,7 @@ function rm(k, id) {
   const i = ids.indexOf(String(id));
   if (i >= 0) s.deleteRow(i + 2);
 }
-const all = () => ({ equip: rd('equip'), spare: rd('spare'), fail: rd('fail'), log: rd('log'), cfg: rd('cfg'), swap: rd('swap') });
+const all = () => ({ equip: rd('equip'), spare: rd('spare'), fail: rd('fail'), log: rd('log'), cfg: rd('cfg'), swap: rd('swap'), kho_ccdc: rd('kho_ccdc'), kho_taisan: rd('kho_taisan') });
 const soLuong = v => parseFloat(String(v ?? '').replace(',', '.')) || 0;   // "2 bộ" -> 2
 
 function doPost(e) {
