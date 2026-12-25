@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quản lý Thiết bị & Vật tư dự phòng</title>
-<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAMAAABg3Am1AAAAwFBMVEX7+/0AAAADNP4AJ/5YdvRuh/NJafQyVvYmSfaqt/bR1/j////n6vkaRPlje/OXpvSHmfS5xPfDzPjO0+g8Yfbc4vjm6PMAGv55k/bZ3e6Ml8ehrfWZpNBBWPF/f/+psdUAAGYAAP8AM5l/f3+MmNHEyuGesPmhqtPIzeWDjPWZp9O+xN7Ayd5CVeB5hceqqv+/v/+/xuXS1/Pj5vHy8/L09vYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQCzToAAAAQHRSTlP9AP7//v7+/v7+/gP6//7+/v7+cP/+x///lxr+I/8CKwUBBQImVf8rZ/8dV1YqFwMEZM6cncgAAAAAAAAAAAAAMwX/5gAABHFJREFUeNqFVgd22zgQHYEYNIEoFKli2U5z+vZy/6vtH7BIyW7e4iUWCMyfXkC7u/Vujz+Ph8sxRooxHi+HjzjYv7unobs9yB8OR5qXD+3neHhoF/8BwOnjZaEeIuUAIe3j8ngPoRv960Oj5aHmUsllShxqgxxe3xC00b9qygQ9JNBn7wxp5kphEMVebQha6X8S6kA51cSsPYdSSnZEOsSaib6uCFroRR3wpWifnnzMYZimQFOhylRLnaDWgqCNfrhmm8UIfx6tUp3qLTTyhrwtYv2CoE0foykYisV2p1OnsOTXlYGSWIH/7xuCmr3NF4WJcg9iq5dlAXJZ2CeLsDTLafdm/xb+kTDlqLvO6WRc35YzrF3XaUg3TxBxfLt/A0AzQGcGxJ6UTq4fVwlj75JWJzuxGWgxg573X5AHeUKg3Mmyc9AEzK2FGOjmLNuTJc/JeqIv+2fa75APUWc9mNPISuseEA1lDH5cr7UCYoSrjGTJbk+7Byif6+fhfBpx6RzDBGtZWytGQIIgzmQQVKIH2AALJnY1do57kaBs0sblszOiHCTi2HU1EGexgnZHyqpcg+nYsUiAM63hGNlgo52wcdwZSgaI445eJCdSnU7aJpP57LUubKL3k+GitT9zNnrUJ0kPrEc6UEBSRq2SAT82KedpzuoappzB1+nRQNe5Uj7RX4P1Qce+NxoIa0w3kFEIOitDtTM4HOVKgRo6XegouZK86iyOR9xzglYmJdjsE4OD0I9dF7xE4kgod5287xSYgZfVCj6aAwc/KZGJkOD6g+dShBxpNNBZ8hO2iRkOATbjKF7FB44QH+QuUxy8mBE15SsLoE9Cr5JGUkCW640EDd7rGyBwya2KE/nSAAiZFa8jzMbaUTMkCBPbqkMPUCmISsXo2ACdgk4iQXVtKd0kGNUuDSeoiuZD8u881xh869i2ffsWG4yb786tS0SS5hLow0wkvr3RC0I8Om8/+FQSyC8UvOOwUokH7xZ8ve4ChasB+e/E3qe68O160X8jx9atF2tqvKCa0Et4oYIz6rY/18Gse47Jt+ST9P5ch2FjCxfMVEhpCpuwIXrnJL2lgLxxtLGyKKhZCfi8X08NuSdMACmgXwht1PvNbPEfUkt1yPHNA0i9mlOUEpUmEBz0O2+XjXLFLRZIz5ybwPP+gYYSOMVNKXFIv2rWTkYq1hX0ALSZuZGlYUhkN0+hl6Kvjeu3I+8rcrs1st2bX9/+ESEPjXhDtDQuNzdcWSp0aZW7593POekUihfVZyJU/OIF6a2e0ay2Zizt+33E2GCZnX2DdGhlC3kPadenQv7W7ne732BGAYsJBZJtd7csihKHV/XNQJlHELSoFmEOtVgpMfSRM/oduiokT/TpfmQJ4usyoivmmiR+qCFMpOpy/P7boSiIj/MbYMjoPrBnct6rYMr8Hvj4/di9DfbJXeFfuJknDB5OPxrst6cDvMLJeJQJ8dX/+Olw/zhBpeMJEP/ncbI+f14Ol7/nV8nxz8PLv54//wClwj7QSMACSgAAAABJRU5ErkJggg==">
+<link rel="icon" href="data:,">
 <style>
 :root{--blue:#1a3a6b;--blue-light:#e8eef7;--accent:#c0392b;--border:#cdd3db;--bg:#f4f6f9;--white:#fff;--text:#1e2a3a;--muted:#6b7a8d;--ok:#1e7e4f;--wa:#b36200;--radius:8px;--shadow:0 2px 8px rgba(0,0,0,.08)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -113,7 +113,7 @@ body.nvo .nav{transform:none}body.nvo .ov{display:block;position:fixed;inset:56p
 <div class="shell">
 <div class="nav"><div class="nu"><span id="un">-</span><small id="ur"></small></div>
 <div class="na"><button class="btn btn-o btn-s" style="width:100%" onclick="location.reload()">Đăng xuất</button></div>
-<div class="ml" id="menu"></div><div class="nh">Dữ liệu lưu trên Google Sheets<br>Phiên bản web: 25/12/2026 17:30</div></div>
+<div class="ml" id="menu"></div><div class="nh">Dữ liệu lưu trên Google Sheets<br>Phiên bản web: 25/12/2026 17:45</div></div>
 <div class="main" id="main"></div></div>
 <div class="mo hidden" id="mo"><div class="mb" id="mbx"><h3 id="mt"></h3><div id="mbody"></div><div id="er"></div>
 <div class="r"><button class="btn btn-o" onclick="cm()">Đóng</button><button class="btn" id="ok">Lưu</button></div></div></div>
